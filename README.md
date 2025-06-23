@@ -8,10 +8,10 @@ The training scripts expect a `dt_agent.py` file in the repository root. It must
 
 ## Setup
 
-1. **Create a virtual environment** using Python 3.9:
+1. **Create a virtual environment** using Python 3.9.13:
 
    ```bash
-   python3.9 -m venv .venv
+   python3.9.13 -m venv .venv
    source .venv/bin/activate
    ```
 
