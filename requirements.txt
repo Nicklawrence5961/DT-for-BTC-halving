@@ -1,0 +1,30 @@
+# -*- requirements for Decision Transformer on Python 3.9 -*-
+python_version >= "3.9", < "3.10"
+
+# core modeling
+torch>=1.10.0               # PyTorch backbone
+transformers>=4.25.0        # Hugging Face Transformers
+accelerate>=0.20.1          # For accelerated Trainer
+einops>=0.4.0               # Tensor rearrangements
+
+# offline-RL datasets
+gym>=0.21.0                 # OpenAI Gym
+d4rl>=1.0.0                 # Offline RL benchmarks
+
+# data processing & analysis
+numpy>=1.21                 # Arrays
+pandas>=1.3                 # Tabular data
+scikit-learn>=1.0           # Preprocessing
+
+# logging & utilities
+tqdm>=4.62                  # Progress bars
+matplotlib>=3.5             # Plotting
+wandb>=0.12.0               # Experiment tracking (opt.)
+
+# (optional) config & CLI
+pyyaml>=6.0
+hydra-core>=1.2.0
+# (finRL requirements)
+finrl>=0.3.0
+stable-baselines3>=1.7.0
+ccxt>=2.7.0
