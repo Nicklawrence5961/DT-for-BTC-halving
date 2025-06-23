@@ -12,7 +12,7 @@ import torch
 from torch.utils.tensorboard import SummaryWriter
 from torch.optim import AdamW
 
-# FinRL imports (tested with finrl 1.5.2 / finrl‑meta ≥0.4.0)
+# FinRL imports (requires finrl==1.5.2 / finrl-meta ≥0.4.0)
 from finrl.marketdata.binance import BinanceDataDownloader
 from finrl.feature_engineering import FeatureEngineer, INDICATORS
 from finrl.env.crypto_trading_env import CryptoEnv
