@@ -117,15 +117,16 @@ def evaluate(agent, env, device="cpu", max_steps=None):
 def objective(trial: optuna.Trial) -> float:
     set_seed(42)
     hparams = {
-        "context_len": trial.suggest_int("context_len", 10, 60, step=10),
-        "batch_size": trial.suggest_categorical("batch_size", [32, 64, 128]),
+        "context_len": 24,
+        "batch_size": 32,
         "lr": trial.suggest_loguniform("lr", 1e-5, 5e-4),
-        "gamma": trial.suggest_uniform("gamma", 0.95, 0.999),
+        "gamma": 0.99,
         "n_layers": trial.suggest_int("n_layers", 2, 6),
-        "n_heads": trial.suggest_int("n_heads", 2, 8),
-        "dropout": trial.suggest_uniform("dropout", 0.0, 0.2),
-        "epochs": trial.suggest_int("epochs", 5, 20),
-        "patience": 3,
+        "n_heads": 5,
+        "dropout": 0.15,
+        "epochs": 1,
+        "patience": 12,
+        "grad_steps": 3,
     }
 
     df = load_crypto_data(interval="15m")
@@ -143,8 +144,11 @@ def objective(trial: optuna.Trial) -> float:
         dropout=hparams["dropout"],
         gamma=hparams["gamma"],
         device=device,
+        grad_steps=hparams["grad_steps"],
+        normalize_obs=True,
+        normalize_reward=True,
     )
-    optimizer = AdamW(agent.parameters(), lr=hparams["lr"])
+    optimizer = AdamW(agent.parameters(), lr=hparams["lr"], weight_decay=0.007)
     writer    = SummaryWriter(log_dir=f"runs/optuna_trial_{trial.number}")
 
     best_val_sharpe = -np.inf
@@ -206,9 +210,12 @@ def main():
         state_dim=env.state_dim, act_dim=env.action_space.n,
         context_len=best["context_len"], n_layers=best["n_layers"],
         n_heads=best["n_heads"], dropout=best["dropout"],
-        gamma=best["gamma"], device=device
+        gamma=best["gamma"], device=device,
+        grad_steps=best.get("grad_steps", 1),
+        normalize_obs=True,
+        normalize_reward=True,
     )
-    optimizer = AdamW(agent.parameters(), lr=best["lr"])
+    optimizer = AdamW(agent.parameters(), lr=best["lr"], weight_decay=0.007)
     writer    = SummaryWriter(log_dir="runs/final")
     for epoch in range(best["epochs"]):
         buffer = []

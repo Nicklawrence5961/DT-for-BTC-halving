@@ -154,11 +154,18 @@ class DecisionTransformerAgent(nn.Module):
         dropout: float = 0.1,
         gamma: float = 0.99,
         device: str = "cpu",
+        grad_steps: int = 1,
+        normalize_obs: bool = False,
+        normalize_reward: bool = False,
     ) -> None:
         super().__init__()
 
         self.device = device
         self.gamma = gamma
+        self.grad_steps = max(1, grad_steps)
+        self._grad_counter = 0
+        self.normalize_obs = normalize_obs
+        self.normalize_reward = normalize_reward
 
         # Decision Transformer model from above
         self.model = DecisionTransformer(
@@ -196,13 +203,20 @@ class DecisionTransformerAgent(nn.Module):
         return torch.multinomial(probs, num_samples=1).item()
 
     def train_step(self, batch, optimizer) -> float:
-        """Perform a single training step using a mini-batch of transitions."""
+        """Perform a single training step using a mini-batch of transitions.
+        Handles optional observation/reward normalisation and gradient accumulation."""
         states, actions, rewards, next_states, dones = zip(*batch)
         states = torch.tensor(states, dtype=torch.float32, device=self.device)
         actions = torch.tensor(actions, dtype=torch.long, device=self.device)
         rewards = torch.tensor(rewards, dtype=torch.float32, device=self.device)
         next_states = torch.tensor(next_states, dtype=torch.float32, device=self.device)
         dones = torch.tensor(dones, dtype=torch.float32, device=self.device)
+
+        if self.normalize_obs:
+            states = (states - states.mean(dim=0)) / (states.std(dim=0) + 1e-8)
+            next_states = (next_states - next_states.mean(dim=0)) / (next_states.std(dim=0) + 1e-8)
+        if self.normalize_reward:
+            rewards = (rewards - rewards.mean()) / (rewards.std() + 1e-8)
 
         # Q-learning style update using the model as a simple Q-network
         q_values = self.model.predict_action(
@@ -216,13 +230,18 @@ class DecisionTransformerAgent(nn.Module):
         current = q_values.gather(1, actions.view(-1, 1)).squeeze()
 
         loss_fn = nn.MSELoss()
-        loss = loss_fn(current, target)
+        loss = loss_fn(current, target) / self.grad_steps
 
-        optimizer.zero_grad()
+        if self._grad_counter == 0:
+            optimizer.zero_grad()
         loss.backward()
-        optimizer.step()
+        self._grad_counter += 1
+        if self._grad_counter % self.grad_steps == 0:
+            optimizer.step()
+            optimizer.zero_grad()
+            self._grad_counter = 0
 
-        return loss.item()
+        return loss.item() * self.grad_steps
 
     def save(self, path: str) -> None:
         """Save model parameters to ``path``."""
