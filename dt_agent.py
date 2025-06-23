@@ -138,3 +138,93 @@ class DecisionTransformer(TrajectoryModel):
             states, actions, None, returns_to_go, timesteps, attention_mask=attention_mask, **kwargs)
 
         return action_preds[0,-1]
+
+
+class DecisionTransformerAgent(nn.Module):
+    """Minimal Decision Transformer agent wrapper used by the training scripts."""
+
+    def __init__(
+        self,
+        state_dim: int,
+        act_dim: int,
+        context_len: int = 20,
+        n_layers: int = 2,
+        n_heads: int = 2,
+        hidden_size: int = 128,
+        dropout: float = 0.1,
+        gamma: float = 0.99,
+        device: str = "cpu",
+    ) -> None:
+        super().__init__()
+
+        self.device = device
+        self.gamma = gamma
+
+        # Decision Transformer model from above
+        self.model = DecisionTransformer(
+            state_dim=state_dim,
+            act_dim=act_dim,
+            hidden_size=hidden_size,
+            max_length=context_len,
+            n_layer=n_layers,
+            n_head=n_heads,
+            n_positions=context_len,
+            resid_pdrop=dropout,
+            attn_pdrop=dropout,
+        ).to(device)
+
+    def forward(self, *args, **kwargs):
+        return self.model(*args, **kwargs)
+
+    def get_action(self, state, device=None, deterministic=False):
+        """Return an action for a single environment state."""
+        device = device or self.device
+        state = torch.tensor(state, dtype=torch.float32, device=device).unsqueeze(0)
+
+        # pass zeroed placeholders for action/return history as this implementation
+        # only considers the current state
+        dummy_act = torch.zeros_like(state[:, :self.model.act_dim])
+        dummy_ret = torch.zeros((1, 1), device=device)
+        timestep = torch.zeros((1, 1), dtype=torch.long, device=device)
+
+        with torch.no_grad():
+            action_pred = self.model.get_action(state, dummy_act, None, dummy_ret, timestep)
+
+        if deterministic:
+            return torch.argmax(action_pred).item()
+        probs = torch.softmax(action_pred, dim=-1)
+        return torch.multinomial(probs, num_samples=1).item()
+
+    def train_step(self, batch, optimizer) -> float:
+        """Perform a single training step using a mini-batch of transitions."""
+        states, actions, rewards, next_states, dones = zip(*batch)
+        states = torch.tensor(states, dtype=torch.float32, device=self.device)
+        actions = torch.tensor(actions, dtype=torch.long, device=self.device)
+        rewards = torch.tensor(rewards, dtype=torch.float32, device=self.device)
+        next_states = torch.tensor(next_states, dtype=torch.float32, device=self.device)
+        dones = torch.tensor(dones, dtype=torch.float32, device=self.device)
+
+        # Q-learning style update using the model as a simple Q-network
+        q_values = self.model.predict_action(
+            self.model.embed_state(states) + self.model.embed_timestep(torch.zeros_like(actions.unsqueeze(1)))
+        )
+        next_q_values = self.model.predict_action(
+            self.model.embed_state(next_states) + self.model.embed_timestep(torch.zeros_like(actions.unsqueeze(1)))
+        ).detach()
+
+        target = rewards + self.gamma * (1 - dones) * next_q_values.max(dim=1).values
+        current = q_values.gather(1, actions.view(-1, 1)).squeeze()
+
+        loss_fn = nn.MSELoss()
+        loss = loss_fn(current, target)
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        return loss.item()
+
+    def save(self, path: str) -> None:
+        """Save model parameters to ``path``."""
+        torch.save(self.state_dict(), path)
+
