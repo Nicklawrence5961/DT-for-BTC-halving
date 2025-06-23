@@ -1,5 +1,6 @@
 # -*- requirements for Decision Transformer on Python 3.9.13 -*-
-python_version >= "3.9.13"
+# Requires Python >=3.9.13
+python>=3.9.13
 
 # core modeling
 torch>=1.10.0               # PyTorch backbone
