@@ -122,15 +122,16 @@ def objective(trial: optuna.Trial) -> float:
 
     # ----- Hyper‑parameter search space -----
     hparams = {
-        "context_len": trial.suggest_int("context_len", 10, 60, step=10),
-        "batch_size": trial.suggest_categorical("batch_size", [32, 64, 128]),
+        "context_len": 24,
+        "batch_size": 32,
         "lr": trial.suggest_loguniform("lr", 1e-5, 5e-4),
-        "gamma": trial.suggest_uniform("gamma", 0.95, 0.999),
+        "gamma": 0.99,
         "n_layers": trial.suggest_int("n_layers", 2, 6),
-        "n_heads": trial.suggest_int("n_heads", 2, 8),
-        "dropout": trial.suggest_uniform("dropout", 0.0, 0.2),
-        "epochs":  trial.suggest_int("epochs", 5, 20),
-        "patience": 3,
+        "n_heads": 5,
+        "dropout": 0.15,
+        "epochs": 1,
+        "patience": 12,
+        "grad_steps": 3,
     }
 
     # ----- Data -----
@@ -150,9 +151,12 @@ def objective(trial: optuna.Trial) -> float:
         dropout=hparams["dropout"],
         gamma=hparams["gamma"],
         device=device,
+        grad_steps=hparams["grad_steps"],
+        normalize_obs=True,
+        normalize_reward=True,
     )
 
-    optimizer = AdamW(agent.parameters(), lr=hparams["lr"])
+    optimizer = AdamW(agent.parameters(), lr=hparams["lr"], weight_decay=0.007)
     writer    = SummaryWriter(log_dir=f"runs/optuna_trial_{trial.number}")
 
     # ----- Training Loop with early stopping -----
@@ -235,8 +239,11 @@ def main():
         dropout=best_params["dropout"],
         gamma=best_params["gamma"],
         device=device,
+        grad_steps=best_params.get("grad_steps", 1),
+        normalize_obs=True,
+        normalize_reward=True,
     )
-    optimizer = AdamW(agent.parameters(), lr=best_params["lr"])
+    optimizer = AdamW(agent.parameters(), lr=best_params["lr"], weight_decay=0.007)
     num_epochs = best_params["epochs"]
 
     writer = SummaryWriter(log_dir="runs/final")
