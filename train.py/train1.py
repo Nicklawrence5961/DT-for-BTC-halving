@@ -135,8 +135,8 @@ def objective(trial: optuna.Trial) -> float:
     val_env   = make_env(df_val)
     device    = "cuda" if torch.cuda.is_available() else "cpu"
     agent     = DecisionTransformerAgent(
-        state_dim=train_env.state_space,
-        act_dim=train_env.action_space,
+        state_dim=train_env.state_dim,
+        act_dim=train_env.action_space.n,
         context_len=hparams["context_len"],
         n_layers=hparams["n_layers"],
         n_heads=hparams["n_heads"],
@@ -203,7 +203,7 @@ def main():
     env     = make_env(df_full)
     device  = "cuda" if torch.cuda.is_available() else "cpu"
     agent   = DecisionTransformerAgent(
-        state_dim=env.state_space, act_dim=env.action_space,
+        state_dim=env.state_dim, act_dim=env.action_space.n,
         context_len=best["context_len"], n_layers=best["n_layers"],
         n_heads=best["n_heads"], dropout=best["dropout"],
         gamma=best["gamma"], device=device
