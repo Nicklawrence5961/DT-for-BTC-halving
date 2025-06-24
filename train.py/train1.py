@@ -12,8 +12,8 @@ from torch.optim import AdamW
 
 # FinRL unified data loader
 from finrl.meta.data_processor import DataProcessor
-from finrl.feature_engineering import INDICATORS
-from finrl.env.crypto_trading_env import CryptoEnv
+from finrl.config import INDICATORS
+from finrl.meta.env_cryptocurrency_trading.env_multiple_crypto import CryptoEnv
 
 # Your Decision-Transformer agent (must expose .train_step / .get_action / .save)
 from dt_agent import DecisionTransformerAgent
