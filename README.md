@@ -1,6 +1,6 @@
 # Decision Transformer for BTC Halving
 
-This project experiments with applying a Decision Transformer agent to trade Bitcoin around halving events. Market data is downloaded through FinRL and Optuna is used for fast hyper-parameter tuning.
+This project experiments with applying a Decision Transformer agent to trade Bitcoin around halving events. Market data is fetched using FinRL's unified ``DataProcessor`` (via CCXT for Binance) and Optuna is used for fast hyper-parameter tuning.
 
 ## Required Files
 

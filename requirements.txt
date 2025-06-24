@@ -29,6 +29,7 @@ hydra-core>=1.2.0
 
 stable-baselines3>=1.7.0
 ccxt>=2.7.0
+finrl>=0.3.7
 optuna>=3.0.0            # Hyper-parameter tuning
 tensorboard>=2.10        # Logging with torch.utils.tensorboard
 

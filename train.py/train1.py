@@ -10,9 +10,9 @@ import torch
 from torch.utils.tensorboard import SummaryWriter
 from torch.optim import AdamW
 
-# FinRL imports (requires finrl==1.5.2 / finrl-meta ≥0.4.0)
-from finrl.marketdata.binance import BinanceDataDownloader
-from finrl.feature_engineering import FeatureEngineer, INDICATORS  # Ensure state_dim = len(INDICATORS) + price/volume columns
+# FinRL unified data loader
+from finrl.meta.data_processor import DataProcessor
+from finrl.feature_engineering import INDICATORS
 from finrl.env.crypto_trading_env import CryptoEnv
 
 # Your Decision-Transformer agent (must expose .train_step / .get_action / .save)
@@ -39,29 +39,24 @@ def load_crypto_data(
     interval: str = "15m",
 ) -> pd.DataFrame:
     """
-    Fetch BTC/USDT candles from Binance and engineer features with FinRL.
+    Fetch BTC/USDT candles from Binance using FinRL's ``DataProcessor`` and
+    engineer technical indicators.
     """
-    downloader = BinanceDataDownloader(
+    dp = DataProcessor(
         data_source="binance",
+        exchange="binance",
+    )
+    df = dp.download_data(
+        ticker_list=["BTC/USDT"],
         start_date=start,
         end_date=end,
-        symbol="BTCUSDT",
-        interval=interval,
+        time_interval=interval,
     )
-    # Use .download() as per FinRL API; .download_data() would raise an AttributeError
-    df_raw = downloader.download()
-    df_raw.reset_index(inplace=True)
-
-    fe = FeatureEngineer(
-        use_technical_indicator=True,
-        tech_indicator_list=INDICATORS,
-        use_turbulence=False,
-        user_defined_feature=False,
-    )
-    df_feat = fe.preprocess_data(df_raw)
-    df_feat.sort_values("date", inplace=True)
-    df_feat.reset_index(drop=True, inplace=True)
-    return df_feat
+    df = dp.clean_data(df)
+    df = dp.add_technical_indicator(df, INDICATORS)
+    df.sort_values("date", inplace=True)
+    df.reset_index(drop=True, inplace=True)
+    return df
 
 
 def train_test_split(df: pd.DataFrame, split_ratio: float = 0.8):
