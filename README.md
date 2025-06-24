@@ -21,13 +21,6 @@ The training scripts expect a `dt_agent.py` file in the repository root. It must
    pip install -r requirements.txt
    ```
 
-   FinRL 1.5.x may require installation from GitHub:
-
-   ```bash
-   pip install git+https://github.com/AI4Finance-LLC/FinRL.git@v1.5.2
-   pip install finrl-meta>=0.4.0
-   ```
-
 3. **Run training** using one of the scripts in the `train.py` directory:
 
    ```bash
